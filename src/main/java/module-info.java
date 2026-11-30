@@ -30,6 +30,7 @@
 module be.yildizgames.module.controller.sdl {
 
     requires be.yildizgames.module.controller;
+    requires be.yildizgames.common.input;
 
     exports be.yildizgames.module.controller.sdl;
 

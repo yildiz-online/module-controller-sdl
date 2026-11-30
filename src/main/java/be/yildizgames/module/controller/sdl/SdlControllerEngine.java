@@ -16,11 +16,12 @@
 
 package be.yildizgames.module.controller.sdl;
 
-import be.yildizgames.module.controller.Controller;
-import be.yildizgames.module.controller.ControllerCurrentState;
+import be.yildizgames.common.input.ControllerDevice;
+import be.yildizgames.common.input.ControllerInput;
+import be.yildizgames.common.input.ControllerListener;
+import be.yildizgames.common.input.ControllerState;
 import be.yildizgames.module.controller.ControllerEngine;
 import be.yildizgames.module.controller.ControllerEngineStatusListener;
-import be.yildizgames.module.controller.ControllerListener;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -61,6 +62,25 @@ public class SdlControllerEngine implements ControllerEngine {
     public static final int SDL_DPAD_RIGHT = 14;
     public static final int SDL_DPAD_DOWN = 12;
     public static final int SDL_DPAD_LEFT = 13;
+
+    private static final Map<ControllerInput, Integer> BUTTONS = new HashMap<>();
+    static {
+        BUTTONS.put(ControllerInput.UP, SDL_DPAD_UP);
+        BUTTONS.put(ControllerInput.DOWN, SDL_DPAD_DOWN);
+        BUTTONS.put(ControllerInput.LEFT, SDL_DPAD_LEFT);
+        BUTTONS.put(ControllerInput.RIGHT, SDL_DPAD_RIGHT);
+        BUTTONS.put(ControllerInput.SELECT, SDL_BUTTON_SELECT);
+        BUTTONS.put(ControllerInput.START, SDL_BUTTON_START);
+        BUTTONS.put(ControllerInput.BUTTON1, SDL_BUTTON_1);
+        BUTTONS.put(ControllerInput.BUTTON2, SDL_BUTTON_2);
+        BUTTONS.put(ControllerInput.BUTTON3, SDL_BUTTON_3);
+        BUTTONS.put(ControllerInput.BUTTON4, SDL_BUTTON_4);
+        BUTTONS.put(ControllerInput.BUTTON_L1, SDL_BUTTON_L1);
+        BUTTONS.put(ControllerInput.BUTTON_R1, SDL_BUTTON_R1);
+        BUTTONS.put(ControllerInput.BUTTON_L2, SDL_BUTTON_L2);
+        BUTTONS.put(ControllerInput.BUTTON_R2, SDL_BUTTON_R2);
+    }
+
     private final System.Logger logger = System.getLogger(this.getClass().getName());
 
     /**
@@ -137,7 +157,7 @@ public class SdlControllerEngine implements ControllerEngine {
     }
 
     @Override
-    public final Collection<? extends Controller> getControllers() {
+    public final Collection<? extends ControllerDevice> getControllers() {
         return this.controllers.values();
     }
 
@@ -205,7 +225,7 @@ public class SdlControllerEngine implements ControllerEngine {
                             toRemove.add(connectedId);
                         }
                     }
-                    List<Controller> removed = new ArrayList<>();
+                    List<ControllerDevice> removed = new ArrayList<>();
                     for(var itemToRemove : toRemove) {
                         removed.add(this.controllers.remove(itemToRemove));
                     }
@@ -245,7 +265,7 @@ public class SdlControllerEngine implements ControllerEngine {
         }
     }
 
-    private void pressed(int button, Controller controller) {
+    private void pressed(int button, ControllerDevice controller) {
         switch (button) {
             case SDL_BUTTON_1 -> this.controllerListeners.forEach(l -> l.controllerPress1(controller));
             case SDL_BUTTON_2 -> this.controllerListeners.forEach(l -> l.controllerPress2(controller));
@@ -265,7 +285,7 @@ public class SdlControllerEngine implements ControllerEngine {
         }
     }
 
-    private void released(int button, Controller controller) {
+    private void released(int button, ControllerDevice controller) {
         switch (button) {
             case SDL_BUTTON_1 -> this.controllerListeners.forEach(l -> l.controllerRelease1(controller));
             case SDL_BUTTON_2 -> this.controllerListeners.forEach(l -> l.controllerRelease2(controller));
@@ -303,7 +323,7 @@ public class SdlControllerEngine implements ControllerEngine {
         }
     }
 
-    private static class SdlController implements Controller {
+    private static class SdlController implements ControllerDevice {
 
         private final String model;
 
@@ -321,98 +341,33 @@ public class SdlControllerEngine implements ControllerEngine {
         }
 
         @Override
-        public String model() {
+        public String modelName() {
             return this.model;
         }
 
         @Override
-        public String guid() {
+        public String modelGuid() {
             return this.guid;
         }
 
         @Override
-        public int id() {
+        public int playerId() {
             return this.id;
         }
 
         @Override
-        public ControllerCurrentState currentState() {
+        public ControllerState currentState() {
             return this.currentState;
         }
     }
 
-    private static class SdlControllerCurrentState implements ControllerCurrentState {
+    private static class SdlControllerCurrentState implements ControllerState {
 
         private int state = 0;
 
         @Override
-        public boolean isButton1Pressed() {
-            return (state & (1L << SDL_BUTTON_1)) > 0;
-        }
-
-        @Override
-        public boolean isButton2Pressed() {
-            return (state & (1L << SDL_BUTTON_2)) > 0;
-        }
-
-        @Override
-        public boolean isButton3Pressed() {
-            return (state & (1L << SDL_BUTTON_3)) > 0;
-        }
-
-        @Override
-        public boolean isButton4Pressed() {
-            return (state & (1L << SDL_BUTTON_4)) > 0;
-        }
-
-        @Override
-        public boolean isButtonL1Pressed() {
-            return (state & (1L << SDL_BUTTON_L1)) > 0;
-        }
-
-        @Override
-        public boolean isButtonL2Pressed() {
-            return (state & (1L << SDL_BUTTON_L2)) > 0;
-        }
-
-        @Override
-        public boolean isButtonR1Pressed() {
-            return (state & (1L << SDL_BUTTON_R1)) > 0;
-        }
-
-        @Override
-        public boolean isButtonR2Pressed() {
-            return (state & (1L << SDL_BUTTON_R2)) > 0;
-        }
-
-        @Override
-        public boolean isButtonStartPressed() {
-            return (state & (1L << SDL_BUTTON_START)) > 0;
-        }
-
-        @Override
-        public boolean isButtonSelectPressed() {
-            return (state & (1L << SDL_BUTTON_SELECT)) > 0;
-        }
-
-        @Override
-        public boolean isPadUpPressed() {
-            return (state & (1L << SDL_DPAD_UP)) > 0;
-        }
-
-        @Override
-        public boolean isPadDownPressed() {
-            return (state & (1L << SDL_DPAD_RIGHT)) > 0;
-        }
-
-        @Override
-        public boolean isPadLeftPressed() {
-            return (state & (1L << SDL_DPAD_DOWN)) > 0;
-        }
-
-        @Override
-        public boolean isPadRightPressed() {
-            return (state & (1L << SDL_DPAD_RIGHT)) > 0;
+        public boolean pressed(ControllerInput input) {
+            return (state & (1L << BUTTONS.get(input))) > 0;
         }
     }
 }
